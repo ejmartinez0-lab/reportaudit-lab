@@ -93,12 +93,12 @@ Archivo: [docs/evidencias/reportaudit.openvex.json](evidencias/reportaudit.openv
 
 | Medida | Antes | Después |
 |---|---|---|
-| Hallazgos de Semgrep en `app/` | 3 (3 bloqueantes en `app/reporte_auditoria.py`) |  |
-| Alertas abiertas de CodeQL (Security → Code scanning) |  |  |
-| Vulnerabilidades en SonarQube Cloud (rama main) |  |  |
-| Security Hotspots por revisar en SonarQube Cloud |  |  |
-| Vulnerabilidades de Grype sobre el SBOM |  |  |
-| Alertas abiertas de Dependabot |  |  |
+| Hallazgos de Semgrep en `app/` | 3 (3 bloqueantes en `app/reporte_auditoria.py`) | 0 (`pre-commit run semgrep --all-files`: Passed) |
+| Alertas abiertas de CodeQL (Security → Code scanning) | 4 | 0 (las 4 cerradas como *fixed*) |
+| Vulnerabilidades en SonarQube Cloud (rama main) | 6 | 0 (4 corregidas con el PR #21; 2 resueltas con justificación: S6350 falso positivo, S4502 aceptada) |
+| Security Hotspots por revisar en SonarQube Cloud | 0 | 0 |
+| Vulnerabilidades de Grype sobre el SBOM | 13 (1 alta, 11 medias, 1 baja) | 0 |
+| Alertas abiertas de Dependabot | 13 (7 Werkzeug, 5 Jinja2, 1 Flask) | 0 |
 
 ---
 
@@ -153,8 +153,8 @@ Archivo analizado: `app/reporte_auditoria.py`. El panel Problems muestra 2 aviso
 | #2 | Run SAST (SonarQube Cloud and CodeQL) on every pull request | PR #15 (fusionado) |
 | #3 | Block insecure commits with a Semgrep pre-commit hook | PR #16 (fusionado) |
 | #4 | Enable Dependabot alerts and security updates | PR #17 (fusionado, Refs #4); Issue cerrado |
-| #5 | Remediate the findings of the security audit | |
-| #6 | Upgrade the vulnerable dependencies | |
+| #5 | Remediate the findings of the security audit | PR #21 (fusionado) |
+| #6 | Upgrade the vulnerable dependencies | PR #20 (fusionado); Issue cerrado automáticamente |
 | #7 | Publish the audit log and the before/after evidence | |
 | #8 | Detect ReportAudit credentials in the whole Git history | |
 | #9 | Make SCA and secret scanning required checks on main | |
