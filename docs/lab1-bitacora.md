@@ -239,5 +239,5 @@ Archivos en `docs/evidencias/`: `trivy-antes.txt`, `trivy-despues.txt`, `grype-a
 - **Reglas personalizadas** (`.gitleaks.toml`): `reportaudit-notification-api-key` y `reportaudit-smtp-password`. Con ellas el escaneo detecta las dos credenciales del commit `7f3e4c7`.
 - **Falso positivo:** se excluye por huella en `.gitleaksignore`.
 - **Baseline:** `.gitleaks-baseline.json`, generado con `--redact`, con los dos hallazgos históricos. Comprobación: `gitleaks git . -c .gitleaks.toml --redact --baseline-path .gitleaks-baseline.json` termina sin hallazgos (código 0). Sin `--redact` el baseline no coincide y el escaneo falla.
-- **Rotación:** `NOTIFICATION_API_KEY` y `SMTP_PASSWORD` se rotaron con sus proveedores el <FECHA>. Los valores siguen legibles en el historial de `7f3e4c7`, pero ya no dan acceso; el historial no se reescribió.
+- **Rotación:** `NOTIFICATION_API_KEY` y `SMTP_PASSWORD` se rotaron con sus proveedores el 20/12/2026. Los valores siguen legibles en el historial de `7f3e4c7`, pero ya no dan acceso; el historial no se reescribió.
 - **PR:** #24, aprobado por `itmanager-trapiser`; cierra el Issue #8.
