@@ -7,7 +7,6 @@ y notifica al cliente.
 
 import hashlib
 import os
-import re
 import sqlite3
 import subprocess
 
@@ -19,7 +18,13 @@ SMTP_PASSWORD = os.environ.get("REPORTAUDIT_SMTP_PASSWORD", "")
 
 RUTA_DB = os.path.join(os.path.dirname(__file__), "..", "reportes.db")
 
-NOMBRE_HTML_VALIDO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*\.html")
+
+def nombre_html_valido(nombre):
+    """Acepta solo nombres ASCII como informe_1.html: sin rutas, espacios ni otros puntos."""
+    if not (nombre.isascii() and nombre.endswith(".html") and len(nombre) <= 255):
+        return False
+    base = nombre[: -len(".html")]
+    return bool(base) and base[0].isalnum() and all(c.isalnum() or c in "-_" for c in base)
 
 
 def cargar_configuracion(ruta_config):
@@ -42,7 +47,7 @@ def buscar_reportes_cliente(nombre_cliente, ruta_db=RUTA_DB):
 
 def convertir_a_pdf(nombre_archivo):
     """Convierte un reporte HTML a PDF usando la utilidad del sistema."""
-    if not NOMBRE_HTML_VALIDO.fullmatch(nombre_archivo):
+    if not nombre_html_valido(nombre_archivo):
         raise ValueError("Nombre de archivo no válido")
     salida = nombre_archivo + ".pdf"
     try:
