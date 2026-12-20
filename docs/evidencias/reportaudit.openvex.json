@@ -1,0 +1,25 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/ejmartinez0-lab/reportaudit-lab/vex/2026-001",
+  "author": "Esteban Martínez Salcedo <ejmartinez0@alu.ucam.edu>",
+  "timestamp": "2026-12-20T20:56:13Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2024-34069",
+        "aliases": [
+          "GHSA-2g68-c3qc-8985"
+        ]
+      },
+      "products": [
+        {
+          "@id": "pkg:pypi/werkzeug@3.0.1"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "El depurador interactivo de Werkzeug solo se activa si la aplicación se ejecuta con debug=True. app/servicio.py arranca el servicio con debug=False (línea 64: app.run(host=\"127.0.0.1\", port=config[\"servicio\"][\"puerto\"], debug=False)) y el comentario de las líneas 62-63 deja constancia de que el depurador no debe activarse. Además el servicio solo escucha en 127.0.0.1. Se actualizará igualmente a Werkzeug 3.1.9 con el PR #20 de Dependabot."
+    }
+  ]
+}
