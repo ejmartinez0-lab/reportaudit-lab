@@ -1,0 +1,18 @@
+title = "ReportAudit Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "reportaudit-notification-api-key"
+description = "ReportAudit notification API key assigned as a string literal"
+regex = '''(?i)NOTIFICATION_API_KEY\s*=\s*["']([^"']{8,})["']'''
+secretGroup = 1
+keywords = ["notification_api_key"]
+
+[[rules]]
+id = "reportaudit-smtp-password"
+description = "ReportAudit SMTP password assigned as a string literal"
+regex = '''(?i)SMTP_PASSWORD\s*=\s*["']([^"']{4,})["']'''
+secretGroup = 1
+keywords = ["smtp_password"]
