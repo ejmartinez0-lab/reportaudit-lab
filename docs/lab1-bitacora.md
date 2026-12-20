@@ -155,7 +155,7 @@ Archivo analizado: `app/reporte_auditoria.py`. El panel Problems muestra 2 aviso
 | #4 | Enable Dependabot alerts and security updates | PR #17 (fusionado, Refs #4); Issue cerrado |
 | #5 | Remediate the findings of the security audit | PR #21 (fusionado) |
 | #6 | Upgrade the vulnerable dependencies | PR #20 (fusionado); Issue cerrado automáticamente |
-| #7 | Publish the audit log and the before/after evidence | |
+| #7 | Publish the audit log and the before/after evidence | PR #22 (fusionado); Issue cerrado automáticamente |
 | #8 | Detect ReportAudit credentials in the whole Git history | |
 | #9 | Make SCA and secret scanning required checks on main | |
 | #10 | Publish a security policy and a private vulnerability reporting channel | |
