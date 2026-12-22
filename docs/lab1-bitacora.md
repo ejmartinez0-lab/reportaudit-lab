@@ -165,7 +165,7 @@ Archivo analizado: `app/reporte_auditoria.py`. El panel Problems muestra 2 aviso
 | #10 | Publish a security policy and a private vulnerability reporting channel | PR #29 (fusionado); Issue cerrado |
 | #11 | Release v1.0.0 with an SBOM and signed provenance | PR #30 (fusionado); Release v1.0.0 publicada; Issue cerrado |
 | #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #31 (fusionado); Issue cerrado automáticamente |
-| #13 | Build the CRA evidence index | PR final de la Parte T (pendiente de abrir) |
+| #13 | Build the CRA evidence index | PR #32 (fusionado); Issue cerrado automáticamente |
 
 ## Parte I - Primera lectura de Dependabot
 
@@ -245,6 +245,7 @@ Archivos en `docs/evidencias/`: `trivy-antes.txt`, `trivy-despues.txt`, `grype-a
 - **Baseline:** `.gitleaks-baseline.json`, generado con `--redact`, con los dos hallazgos históricos. Comprobación: `gitleaks git . -c .gitleaks.toml --redact --baseline-path .gitleaks-baseline.json` termina sin hallazgos (código 0). Sin `--redact` el baseline no coincide y el escaneo falla.
 - **Rotación:** `NOTIFICATION_API_KEY` y `SMTP_PASSWORD` se rotaron con sus proveedores el 20/12/2026. Los valores siguen legibles en el historial de `7f3e4c7`, pero ya no dan acceso; el historial no se reescribió.
 - **PR:** #24, aprobado por `itmanager-trapiser`; cierra el Issue #8.
+- **Informe del historial:** `docs/evidencias/gitleaks-historial.json`, generado con `--redact` (2 hallazgos del commit `7f3e4c7`, valores REDACTED) y subido en el commit `478e71d`.
 
 ## Parte P. Puertas obligatorias en main
 
@@ -267,6 +268,12 @@ Evidencia: EV-P.3-01, captura del registro del job SCA - pip-audit (run 50921578
 - Corrección del incidente: PR #28 (rama fix/revert-werkzeug-test, commit e8d6a08) restauró werkzeug 3.1.9. Aprobado por itmanager-trapiser, con los seis checks en verde. Main volvió a tener el mismo hash de requirements.txt que antes de la prueba (06f661e).
 - Lección: un PR de prueba se cierra con "Close pull request", nunca con "Merge". Un administrador puede saltarse el bloqueo de main, así que la regla por sí sola no evita este error.
 - P.4: SCA - pip-audit y Secretos - Gitleaks añadidos como checks obligatorios en la regla de main. Issue #9 cerrado a mano con un comentario de evidencia.
+
+## Parte Q. Política de seguridad y canal privado (Q.1 y Q.2)
+
+- Q.1: el PR #29 (fusionado el 21/12/2026) publicó `SECURITY.md` en la raíz, con Supported versions (1.0.x hasta el 31/12/2031, al menos 5 años desde la 1.0.0, art. 13.8 de la CRA), el canal privado de informe, los plazos (acuse en 5 días laborables, confirmación en 15 y divulgación en 90 días como máximo), el safe harbour y cómo verificar las Releases.
+- Q.2: Private vulnerability reporting activado; el botón Report a vulnerability funciona y el simulacro de Q.3 llegó por ese canal.
+- Issue #10: cerrado a mano después del simulacro Q.3, con el PR #29 como evidencia.
 
 ### Q.3 Disclosure drill (coordinated disclosure)
 
@@ -345,13 +352,6 @@ Nota: la verificación del archivo alterado falla como se esperaba. Un atacante 
 | Branch-Protection | sin datos (?) | Con reglas clásicas, Scorecard necesita un token de administrador que no se ha creado |
 
 Lectura: la puntuación mide prácticas, no seguridad real. Un 0 en Maintained o en Fuzzing no indica una vulnerabilidad en ReportAudit, y un 10 en Pinned-Dependencies no evitaría un fallo de lógica. Los checks con peor nota se explican por la edad del repositorio, por decisiones de alcance del laboratorio y por prácticas opcionales.
-
-## Complemento de la sección R: qué ataque detecta cada comprobación
-
-- Huellas SHA-256 (`sha256sum -c SHA256SUMS`): detectan una descarga incompleta o corrupta, y un archivo cambiado si el atacante no tocó también `SHA256SUMS`.
-- Procedencia SLSA (`gh attestation verify`): detecta un archivo sustituido, aunque el atacante cambie también las huellas, porque no puede falsificar la firma del workflow. Con `alterado.tar.gz` falló con HTTP 404 porque no existe ninguna atestación para esa huella.
-- SBOM atestado (`--predicate-type https://cyclonedx.org/bom`): detecta un SBOM que no describe el paquete publicado o que fue sustituido.
-- Ninguna de las tres detectaría que el propio workflow de publicación se hubiera comprometido, ni que se hubiera confirmado código malicioso en main antes de la etiqueta: la firma sería auténtica y lo firmado, malo. Por eso los workflows se revisan con la misma exigencia que el código.
 
 ## Parte T - Expediente de evidencias
 
