@@ -359,3 +359,8 @@ Lectura: la puntuación mide prácticas, no seguridad real. Un 0 en Maintained o
 - Cada fila enlaza una evidencia real del repositorio y explica cómo la verifica un tercero. La fila 7 (borrador de aviso GHSA) solo es visible para colaboradores.
 - No incluye la evaluación de riesgos documentada, la documentación técnica del Anexo VII, la declaración UE de conformidad ni el marcado CE.
 - Issue #13: se cierra con el PR final de la entrega.
+
+## Incidencias del proceso
+
+- PR #27: el PR de prueba de la puerta SCA se fusionó por error en `main` y se revirtió con el PR #28 (`SCA - pip-audit` salió en rojo, como se esperaba).
+- Commit `478e71d` (22/12/2026): el informe `docs/evidencias/gitleaks-historial.json` se subió directamente a `main`, sin PR, porque la regla de protección permitía el bypass a administradores. El contenido es solo el informe redactado de Gitleaks (dos hallazgos del commit `7f3e4c7`, valores `REDACTED`). Medida correctiva: se activó *Do not allow bypassing the above settings* en la regla de `main`.
