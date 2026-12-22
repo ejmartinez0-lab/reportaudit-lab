@@ -104,19 +104,23 @@ Archivo: [docs/evidencias/reportaudit.openvex.json](evidencias/reportaudit.openv
 
 ## Preguntas de comprobación (Sección 7 de la guía)
 
-1.
-2.
-3.
-4.
-5.
-6.
-7.
-8.
-9.
-10.
-11.
-12.
-
+1. En Windows viven VS Code (el editor), el navegador, la descarga del zip y el documento Word de evidencias. En Ubuntu WSL2 vive todo el proyecto: la carpeta `reportaudit-lab`, Python y su entorno virtual, Git, `gh` y las herramientas (Semgrep, Syft, Grype, Trivy, Gitleaks). En GitHub viven el repositorio público, los Pull Requests, Actions, los secretos, la protección de `main`, Dependabot, CodeQL y las Releases. El proyecto se trabaja en Ubuntu porque las herramientas y los runners del pipeline son Linux, así que lo que funciona en mi terminal funciona en la nube.
+2. Una dependencia directa es la que el equipo declara en `requirements.in`: aquí `flask` y `pyyaml`. Una transitiva llega arrastrada por otra sin haberla pedido. En mi SBOM hay 9 componentes Python, 2 directos y 7 transitivos, y `werkzeug` es transitivo porque en `requirements.txt` aparece como `# via flask`.
+3. Un source es el punto por donde entra un dato no confiable y un sink es el destino peligroso al que llega. Ejemplo: el parámetro `cliente` de `/reportes` (`request.args.get` en `servicio.py`) llega sin filtrar a `cursor.execute(query)` en `buscar_reportes_cliente` (`reporte_auditoria.py`, líneas 41-42).
+4. El apóstrofo de `o'brien_ltd` cerraba antes de tiempo la cadena de la consulta, y el resto del nombre se leía como parte de la orden SQL, lo que produjo `sqlite3.OperationalError: near "brien_ltd": syntax error`. Si un dato legítimo cambia el significado de la consulta, uno escrito con mala intención también puede hacerlo: eso es una inyección SQL.
+5. El hook de Semgrep bloquea el commit inseguro en mi equipo, antes de que exista en el historial, mientras que SonarQube Cloud y CodeQL actúan después, en el PR. No basta por sí solo porque vive solo en la copia local y se puede saltar con `--no-verify`. Además fue el único que detectó H3 (`yaml.load`).
+6. No es un error de ninguna herramienta: cada motor razona distinto. En mi matriz, SonarQube Cloud encontró 4 de 6 hallazgos, CodeQL 3, Semgrep 2 y Trivy ningún secreto, porque solo reconoce formatos de proveedores conocidos. Ninguna lo detectó todo, y por eso se combinan varias capas y la revisión humana.
+7. Mi PR de código (#21) cambió `reporte_auditoria.py`, pero las alertas de Dependabot viven en `requirements.txt`, así que no las cerró. El PR de Dependabot (#20) cambió solo dependencias, así que no tocó las alertas de CodeQL, que analizan el código. Cada alerta se cierra cuando el análisis de su propio ámbito ya no encuentra el problema.
+8. Borrar la línea no elimina el secreto: sigue legible en el historial del repositorio público (commit `7f3e4c7`). Corregirlo de verdad es rotar la credencial en el proveedor (hecho el 20/12/2026), sacarla del código a variables de entorno y añadir una regla de Gitleaks para que no vuelva a colarse.
+9. Ignorar una alerta en silencio no deja rastro de quién decidió qué, cuándo ni por qué. Un VEX convierte esa decisión en un documento revisable. El mío declara CVE-2024-34069 (Werkzeug 3.0.1, depurador) como `not_affected` por `vulnerable_code_not_in_execute_path`, porque `app/servicio.py` (línea 64) arranca con `debug=False`; aun así actualicé con el PR #20.
+10. El instalador fija una versión concreta, descarga el archivo oficial de sumas SHA-256, compara la huella y solo instala si coincide. No puede garantizar nada si el atacante compromete la publicación oficial, porque la huella publicada sería la del archivo malicioso. Eso ocurrió con Trivy en marzo de 2026, cuando 76 de sus 77 etiquetas se reescribieron; por eso además se fijan versiones revisadas.
+11. El código actual está limpio para Gitleaks porque `gitleaks dir app` solo lee los archivos presentes, donde la Parte M ya sustituyó las credenciales por variables de entorno. `gitleaks git .` recorre todos los commits y encuentra las dos credenciales en el commit de importación. El riesgo se cierra rotando las credenciales en el proveedor; borrar la línea o reescribir el historial sin rotar no basta.
+12. No se exigió pip-audit desde la Parte G porque, con las dependencias vulnerables aún en `main`, ningún PR habría podido fusionarse, ni el de Semgrep ni el de Dependabot. Es la idea del ratchet: primero se lleva el sistema al nivel deseado (Parte M) y después se prohíbe retroceder (Parte P). En mi repositorio, el PR #27 bajó werkzeug y `SCA - pip-audit` salió en rojo, lo que demuestra que la puerta muerde.
+13. Una alerta de Dependabot avisa y propone el PR de corrección, pero no impide fusionar nada. El check obligatorio `SCA - pip-audit` bloquea en cada PR la entrada de una dependencia con vulnerabilidad conocida. Uno vigila el repositorio de forma continua y el otro es una barrera en el momento de fusionar.
+14. Un Issue es público y expondría la vulnerabilidad antes de que exista el parche; el informe privado solo lo ven el responsable y el investigador. `SECURITY.md` dice cómo informar, los plazos (acuse en 5 días laborables, confirmación en 15, divulgación en 90 días), las versiones con soporte y el safe harbour. Sin él, el investigador no sabe a quién avisar ni qué esperar.
+15. `gh attestation verify` demuestra que el archivo lo produjo el workflow `publicar-version.yml` de mi repositorio, en la etiqueta v1.0.0, y que nadie lo modificó después. No demuestra que el código sea seguro; eso lo garantizan los checks de cada PR y el SBOM. `SHA256SUMS` no basta porque quien sustituya el paquete puede sustituir también el archivo de huellas, pero no puede falsificar la firma Sigstore. Con `alterado.tar.gz` la huella cambió por completo y la verificación falló con HTTP 404.
+16. No es un problema de seguridad: el repositorio tiene menos de 90 días de actividad y Scorecard no puede dar nota de mantenimiento. Enseña que una puntuación mide prácticas, no seguridad real, y que hay que leer el motivo de cada nota. Sirve para priorizar mejoras y comparar dependencias candidatas, pero un 0 sin contexto engaña, igual que un 10 en Pinned-Dependencies no evita un fallo de lógica. Mi puntuación global fue 7.1 / 10.
+17. En la B5 de la Práctica 2 relacioné en teoría los requisitos del Anexo I con prácticas y herramientas. Ahora cada fila apunta a una prueba que se puede abrir: los checks del commit de v1.0.0, el SBOM atestado de la Release, el `SECURITY.md` con soporte hasta 2031 y el borrador GHSA del simulacro. Lo que sigue sin existir es la evaluación de riesgos documentada, la documentación técnica del Anexo VII, la declaración UE de conformidad y el marcado CE. La fila 12 (trazabilidad) es buena práctica, no un requisito literal de la CRA.
 
 ## Parte E - SonarQube for IDE sin conexión
 
@@ -157,11 +161,11 @@ Archivo analizado: `app/reporte_auditoria.py`. El panel Problems muestra 2 aviso
 | #6 | Upgrade the vulnerable dependencies | PR #20 (fusionado); Issue cerrado automáticamente |
 | #7 | Publish the audit log and the before/after evidence | PR #22 (fusionado); Issue cerrado automáticamente |
 | #8 | Detect ReportAudit credentials in the whole Git history | PR #24 (fusionado); Issue cerrado automáticamente |
-| #9 | Make SCA and secret scanning required checks on main | |
-| #10 | Publish a security policy and a private vulnerability reporting channel | |
-| #11 | Release v1.0.0 with an SBOM and signed provenance | |
-| #12 | Measure supply-chain maturity with OpenSSF Scorecard | |
-| #13 | Build the CRA evidence index | |
+| #9 | Make SCA and secret scanning required checks on main | PR #26 (fusionado); prueba de la puerta con el PR #27, revertida por el PR #28; Issue cerrado |
+| #10 | Publish a security policy and a private vulnerability reporting channel | PR #29 (fusionado); Issue cerrado |
+| #11 | Release v1.0.0 with an SBOM and signed provenance | PR #30 (fusionado); Release v1.0.0 publicada; Issue cerrado |
+| #12 | Measure supply-chain maturity with OpenSSF Scorecard | PR #31 (fusionado); Issue cerrado automáticamente |
+| #13 | Build the CRA evidence index | PR final de la Parte T (pendiente de abrir) |
 
 ## Parte I - Primera lectura de Dependabot
 
@@ -241,3 +245,117 @@ Archivos en `docs/evidencias/`: `trivy-antes.txt`, `trivy-despues.txt`, `grype-a
 - **Baseline:** `.gitleaks-baseline.json`, generado con `--redact`, con los dos hallazgos históricos. Comprobación: `gitleaks git . -c .gitleaks.toml --redact --baseline-path .gitleaks-baseline.json` termina sin hallazgos (código 0). Sin `--redact` el baseline no coincide y el escaneo falla.
 - **Rotación:** `NOTIFICATION_API_KEY` y `SMTP_PASSWORD` se rotaron con sus proveedores el 20/12/2026. Los valores siguen legibles en el historial de `7f3e4c7`, pero ya no dan acceso; el historial no se reescribió.
 - **PR:** #24, aprobado por `itmanager-trapiser`; cierra el Issue #8.
+
+## Parte P. Puertas obligatorias en main
+
+### Tabla de puertas (PR de prueba test/puerta-sca, PR #27)
+
+| Check | Exigido en main? | Resultado en el PR de prueba test/puerta-sca |
+|---|---|---|
+| SAST - SonarQube Cloud | Sí | Verde (el código no cambió) |
+| SAST - CodeQL | Sí | Verde (el código no cambió) |
+| SCA - pip-audit | Sí (añadido en P.4) | **Fallo (rojo)**: werkzeug 3.1.3, 7 vulnerabilidades conocidas (PYSEC-2026-2044, PYSEC-2026-2046, PYSEC-2026-2320, PYSEC-2026-4312, entre otras); corregidas en 3.1.9 |
+| Secretos - Gitleaks | Sí (añadido en P.4) | Verde (sin secretos en los commits del PR) |
+
+Evidencia: EV-P.3-01, captura del registro del job SCA - pip-audit (run 50921578720).
+
+### Registro de P.3 y P.4 (22/12/2026)
+
+- Primer intento: PR #27 con werkzeug 3.0.1. El check SCA - pip-audit falló, pero por un conflicto de dependencias (ResolutionImpossible: flask 3.1.3 exige werkzeug 3.1 o superior) y sin informe de vulnerabilidades. No sirvió como evidencia.
+- Corrección: se cambió la prueba a werkzeug 3.1.3 en la misma rama (commit ae9d693). pip-audit informó "Found 7 known vulnerabilities in 1 package" y terminó con código de salida 1. Ese registro es la evidencia EV-P.3-01.
+- Incidente: el PR #27, que nunca debía fusionarse, se fusionó en main por error (22/12/2026, 00:14 CET). Main quedó con werkzeug 3.1.3.
+- Corrección del incidente: PR #28 (rama fix/revert-werkzeug-test, commit e8d6a08) restauró werkzeug 3.1.9. Aprobado por itmanager-trapiser, con los seis checks en verde. Main volvió a tener el mismo hash de requirements.txt que antes de la prueba (06f661e).
+- Lección: un PR de prueba se cierra con "Close pull request", nunca con "Merge". Un administrador puede saltarse el bloqueo de main, así que la regla por sí sola no evita este error.
+- P.4: SCA - pip-audit y Secretos - Gitleaks añadidos como checks obligatorios en la regla de main. Issue #9 cerrado a mano con un comentario de evidencia.
+
+### Q.3 Disclosure drill (coordinated disclosure)
+
+- Date: 2026-12-22
+- Reporter: itmanager-trapiser (private vulnerability report in ejmartinez0-lab/reportaudit-lab)
+- Report title: SQL injection in reportes cliente parameter in versions before 1.0.0
+- Status flow: Triage -> Accept and open as draft (draft security advisory, not published)
+- Advisory ID: GHSA-92rr-c2qp-f9j6
+- Affected product: pip / reportaudit, affected < 1.0.0, patched 1.0.0
+- Severity (CVSS): 7.5 High (AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
+- Weakness: CWE-89 (SQL Injection)
+- Credits: itmanager-trapiser, reporter
+- CVE requested: no. Published: no (drill only)
+- Evidence: draft advisory screenshot in evidencias-CS.docx (private, visible only to collaborators)
+- Incident note: I first created a draft advisory myself by mistake, because GitHub does not accept reports from the repository administrator. I closed it before the real report.
+
+Checkpoint answers:
+- A public Issue would expose the vulnerability before a patch exists, so reporters use the private channel that SECURITY.md points to.
+- A private draft lets the maintainer discuss the impact, prepare the fix and agree the publication date without disclosing anything.
+- The P2 notification duty applies only to actively exploited vulnerabilities. This drill is a responsible report from a researcher, so it does not trigger it.
+
+
+#### Q.3 Reverse role (I report, my reviewer manages)
+
+- Date: 2026-12-22
+- Reporter: ejmartinez0-lab (private vulnerability report in itmanager-trapiser/reportaudit-lab)
+- Report title: SQL injection in reportes cliente parameter in versions before 1.0.0
+- Status flow: Triage -> Accept and open as draft (draft security advisory, not published)
+- Advisory ID: GHSA-3mxg-9cjf-r8h8
+- Affected product: pip / reportaudit, affected < 1.0.0, patched 1.0.0
+- Severity (CVSS): 7.5 High (CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
+- Weakness: CWE-89 (SQL Injection)
+- Credits: ejmartinez0-lab, reporter
+- CVE requested: no. Published: no (drill only)
+- Setup note: GitHub hides Report a vulnerability from repository administrators, so my administrator access to the reviewer's repository was removed before reporting.
+
+## R. Versión 1.0.0 verificable
+
+- Etiqueta: v1.0.0, creada desde main tras fusionar el PR #30
+- Workflow: .github/workflows/publicar-version.yml (Publicar versión firmada), en verde
+- Release: https://github.com/ejmartinez0-lab/reportaudit-lab/releases/tag/v1.0.0
+- Archivos: reportaudit-1.0.0.tar.gz, reportaudit-sbom.cdx.json, SHA256SUMS, reportaudit-provenance.sigstore.json, reportaudit-sbom.sigstore.json
+
+| Comprobación | Comando | Resultado |
+|---|---|---|
+| Huellas SHA-256 | `sha256sum -c SHA256SUMS` | reportaudit-1.0.0.tar.gz: OK y reportaudit-sbom.cdx.json: OK |
+| Procedencia SLSA | `gh attestation verify reportaudit-1.0.0.tar.gz --repo ejmartinez0-lab/reportaudit-lab` | Verification succeeded. Workflow firmante: .github/workflows/publicar-version.yml@refs/tags/v1.0.0 |
+| SBOM atestado | `gh attestation verify reportaudit-1.0.0.tar.gz --repo ejmartinez0-lab/reportaudit-lab --predicate-type https://cyclonedx.org/bom` | Verification succeeded (predicado https://cyclonedx.org/bom), mismo workflow y misma etiqueta |
+| Archivo alterado | `gh attestation verify alterado.tar.gz --repo ejmartinez0-lab/reportaudit-lab` | Falla con HTTP 404 Not Found: la huella f0674c21 no tiene atestación, a diferencia de 3ff29d6d |
+
+Nota: la verificación del archivo alterado falla como se esperaba. Un atacante podría cambiar el archivo y SHA256SUMS, pero no puede falsificar la firma Sigstore del workflow.
+
+### Qué ataque detecta cada comprobación
+
+- Huellas SHA-256: detectan una descarga corrupta o incompleta, o un archivo cambiado sin tocar SHA256SUMS. No detectan a un atacante que cambie el archivo y SHA256SUMS a la vez.
+- Procedencia SLSA: detecta que el archivo no lo construyó este workflow desde este repositorio y esta etiqueta, por ejemplo un archivo sustituido en la Release o en un espejo. No detecta un workflow comprometido, porque diría la verdad sobre qué workflow y qué commit lo construyeron.
+- SBOM atestado: detecta que el SBOM publicado no describe ese paquete (SBOM manipulado o de otra versión).
+- Ninguna de las tres detecta código vulnerable o malicioso introducido legítimamente en el repositorio: demuestran origen e integridad, no que el código sea seguro.
+
+## S. Madurez OpenSSF Scorecard
+
+- Informe: https://scorecard.dev/viewer/?uri=github.com/ejmartinez0-lab/reportaudit-lab
+- Commit analizado: e6c7715 (fusión del PR #31). Scorecard v5.5.0, 22/12/2026
+- Puntuación global: 7.1 / 10
+
+| Check | Puntuación (0-10) | Qué la explica |
+|---|---|---|
+| Maintained | 0 | El repositorio tiene menos de 90 días de actividad |
+| Pinned-Dependencies | 0 | Las acciones se fijan por etiqueta de versión (v6, v4), no por hash de commit; es el reto opcional S.3 |
+| Fuzzing | 0 | No hay fuzzing configurado; no aplica a un servicio interno pequeño |
+| CII-Best-Practices | 0 | El proyecto no tiene la insignia OpenSSF Best Practices |
+| License | 0 | El repositorio no incluye archivo de licencia |
+| Contributors | 3 | Solo participan dos cuentas, sin diversidad de organizaciones |
+| Signed-Releases | 8 | Reconoce las firmas .sigstore.json de la Release v1.0.0 |
+| Code-Review | 9 | Todos los cambios desde la Parte G entraron por PR aprobado; solo cuenta en contra el commit de importación |
+| Branch-Protection | sin datos (?) | Con reglas clásicas, Scorecard necesita un token de administrador que no se ha creado |
+
+Lectura: la puntuación mide prácticas, no seguridad real. Un 0 en Maintained o en Fuzzing no indica una vulnerabilidad en ReportAudit, y un 10 en Pinned-Dependencies no evitaría un fallo de lógica. Los checks con peor nota se explican por la edad del repositorio, por decisiones de alcance del laboratorio y por prácticas opcionales.
+
+## Complemento de la sección R: qué ataque detecta cada comprobación
+
+- Huellas SHA-256 (`sha256sum -c SHA256SUMS`): detectan una descarga incompleta o corrupta, y un archivo cambiado si el atacante no tocó también `SHA256SUMS`.
+- Procedencia SLSA (`gh attestation verify`): detecta un archivo sustituido, aunque el atacante cambie también las huellas, porque no puede falsificar la firma del workflow. Con `alterado.tar.gz` falló con HTTP 404 porque no existe ninguna atestación para esa huella.
+- SBOM atestado (`--predicate-type https://cyclonedx.org/bom`): detecta un SBOM que no describe el paquete publicado o que fue sustituido.
+- Ninguna de las tres detectaría que el propio workflow de publicación se hubiera comprometido, ni que se hubiera confirmado código malicioso en main antes de la etiqueta: la firma sería auténtica y lo firmado, malo. Por eso los workflows se revisan con la misma exigencia que el código.
+
+## Parte T - Expediente de evidencias
+
+- Archivo: [docs/cra/expediente-evidencias.md](cra/expediente-evidencias.md), con 12 filas, fecha 2026-12-22 y responsable Esteban Martínez Salcedo.
+- Cada fila enlaza una evidencia real del repositorio y explica cómo la verifica un tercero. La fila 7 (borrador de aviso GHSA) solo es visible para colaboradores.
+- No incluye la evaluación de riesgos documentada, la documentación técnica del Anexo VII, la declaración UE de conformidad ni el marcado CE.
+- Issue #13: se cierra con el PR final de la entrega.
