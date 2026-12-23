@@ -2,7 +2,9 @@
 
 - **Autor/a:** Esteban Martínez Salcedo
 - **Repositorio:** https://github.com/ejmartinez0-lab/reportaudit-lab
-- **Compañero revisor:** Jose Luis Quiles (@josquil)
+- **Compañero revisor:** `itmanager-trapiser` (cuenta de trabajo, desde la que un compañero sustituye a Jose Luis Quiles, @josquil, que sigue como colaborador)
+
+> Nota sobre la revisión: la pareja de revisión empezó con Jose Luis Quiles (@josquil). Por factores ajenos y por la distancia horaria y geográfica, cada uno pasó después a trabajar con otros revisores. Todos mis PRs desde entonces los ha aprobado `itmanager-trapiser`.
 - **Sistema operativo y versión de Python usados:** Ubuntu 24.04 (WSL2), Python 3.12.3
 
 > Completa cada sección en el momento en que la guía te lo pide, no al final.
@@ -235,7 +237,7 @@ Archivos en `docs/evidencias/`: `trivy-antes.txt`, `trivy-despues.txt`, `grype-a
 
 ## Parte O - Gitleaks sobre todo el historial
 
-- **Herramienta:** Gitleaks 8.30.1 (instalado con Snap), 15 commits escaneados.
+- **Herramienta:** Gitleaks 8.30.1 (instalado con Snap en lugar de la verificación manual del paso O.2; la versión es la misma que fija el pipeline, GITLEAKS_VERSION 8.30.1), 15 commits escaneados.
 - **Escaneo inicial (reglas por defecto):** 2 hallazgos `generic-api-key`.
   - `app/reporte_auditoria.py`:21, commit `7f3e4c7`: `NOTIFICATION_API_KEY` (H5). Es la única herramienta automática que la marcó.
   - `docs/lab1-bitacora.md`:144, commit `52ef35a`: la Organization Key de SonarQube, un identificador público, es un falso positivo.
@@ -259,6 +261,8 @@ Archivos en `docs/evidencias/`: `trivy-antes.txt`, `trivy-despues.txt`, `grype-a
 | Secretos - Gitleaks | Sí (añadido en P.4) | Verde (sin secretos en los commits del PR) |
 
 Evidencia: EV-P.3-01, captura del registro del job SCA - pip-audit (run 50921578720).
+
+- P.2: Secret scanning y Push protection activados en Settings > Advanced Security. Las credenciales de ReportAudit no siguen el formato de ningún proveedor, así que su detección sigue dependiendo de las reglas propias de Gitleaks.
 
 ### Registro de P.3 y P.4 (22/12/2026)
 
